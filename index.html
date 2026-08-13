@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="description" content="Blobby Pop - A satisfying, high-dopamine fidget popping game. Squish, pop, and chain-react colorful blobs!">
+  <meta name="theme-color" content="#0a0015">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>🫧 Blobby Pop — Fidget Frenzy!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800;900&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Background Canvas for ambient particles -->
+  <canvas id="bgCanvas"></canvas>
+
+  <!-- Main Game Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Cursor trail canvas (desktop only) -->
+  <canvas id="trailCanvas"></canvas>
+
+  <!-- ===== TITLE SCREEN ===== -->
+  <div id="titleScreen" class="screen active">
+    <div class="title-blob-bg"></div>
+    <div class="title-content">
+      <div class="title-logo">
+        <span class="title-emoji">🫧</span>
+        <h1 class="game-title">
+          <span class="title-word" style="--i:0">B</span><span class="title-word" style="--i:1">L</span><span class="title-word" style="--i:2">O</span><span class="title-word" style="--i:3">B</span><span class="title-word" style="--i:4">B</span><span class="title-word" style="--i:5">Y</span>
+          <br>
+          <span class="title-word pop" style="--i:6">P</span><span class="title-word pop" style="--i:7">O</span><span class="title-word pop" style="--i:8">P</span>
+        </h1>
+      </div>
+      <p class="subtitle">Match • Pop • Chain React!</p>
+      <div class="how-to-play">
+        <!-- Desktop instructions -->
+        <div class="htp-step htp-desktop"><span class="htp-icon">👆</span> Click a blob to select it</div>
+        <div class="htp-step htp-desktop"><span class="htp-icon">🎯</span> Click matching color for <strong>3× bonus!</strong></div>
+        <div class="htp-step htp-desktop"><span class="htp-icon">⚡</span> Chain matches for combos</div>
+        <!-- Mobile instructions -->
+        <div class="htp-step htp-mobile"><span class="htp-icon">👆</span> Tap a blob to select it</div>
+        <div class="htp-step htp-mobile"><span class="htp-icon">👉</span> Drag to a matching color blob!</div>
+        <div class="htp-step htp-mobile"><span class="htp-icon">🎯</span> Match pairs for <strong>3× bonus!</strong></div>
+      </div>
+      <button id="playBtn" class="btn-play" onclick="game.startGame()">
+        <span class="btn-text">▶ PLAY</span>
+        <span class="btn-glow"></span>
+      </button>
+      <div class="high-score-display">
+        <span class="hs-label">🏆 Best</span>
+        <span id="titleHighScore" class="hs-value">0</span>
+      </div>
+    </div>
+    <div class="floating-blobs-title">
+      <div class="float-blob" style="--x:10%;--y:20%;--s:60px;--d:3s;--c:var(--blob-pink)"></div>
+      <div class="float-blob" style="--x:85%;--y:15%;--s:45px;--d:4s;--c:var(--blob-cyan)"></div>
+      <div class="float-blob" style="--x:20%;--y:75%;--s:50px;--d:3.5s;--c:var(--blob-yellow)"></div>
+      <div class="float-blob" style="--x:75%;--y:70%;--s:55px;--d:2.8s;--c:var(--blob-green)"></div>
+      <div class="float-blob" style="--x:50%;--y:85%;--s:40px;--d:3.2s;--c:var(--blob-purple)"></div>
+      <div class="float-blob" style="--x:90%;--y:50%;--s:35px;--d:4.2s;--c:var(--blob-orange)"></div>
+    </div>
+  </div>
+
+  <!-- ===== HUD (in-game) ===== -->
+  <div id="hud" class="hud hidden">
+    <div class="hud-top">
+      <div class="hud-score-area">
+        <div class="hud-score-label">SCORE</div>
+        <div id="hudScore" class="hud-score-value">0</div>
+      </div>
+      <div class="hud-center">
+        <div id="hudLevel" class="hud-level">ROUND 1</div>
+        <div class="hud-timer-bar">
+          <div id="hudTimerFill" class="hud-timer-fill"></div>
+        </div>
+      </div>
+      <div class="hud-combo-area">
+        <div id="hudComboLabel" class="hud-combo-label">COMBO</div>
+        <div id="hudCombo" class="hud-combo-value">x1</div>
+      </div>
+    </div>
+    <div class="hud-progress">
+      <div class="hud-progress-label">
+        <span id="hudBlobCount">0</span> / <span id="hudBlobTotal">0</span> popped
+      </div>
+      <div class="hud-progress-bar">
+        <div id="hudProgressFill" class="hud-progress-fill"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== COMBO POPUP ===== -->
+  <div id="comboPopup" class="combo-popup hidden">
+    <span id="comboText" class="combo-text">NICE!</span>
+  </div>
+
+  <!-- ===== ROUND INSTRUCTION BANNER ===== -->
+  <div id="roundInstruction" class="round-instruction hidden">
+    <span id="instructionText">🎯 Match same-color blobs for 3× points!</span>
+  </div>
+
+  <!-- ===== ROUND COMPLETE SCREEN ===== -->
+  <div id="roundComplete" class="screen reward-screen hidden">
+    <div class="reward-scroll-wrapper">
+      <div class="reward-container">
+        <div class="reward-stars">
+          <span class="reward-star" style="--d:0.1s">⭐</span>
+          <span class="reward-star big" style="--d:0.2s">🌟</span>
+          <span class="reward-star" style="--d:0.3s">⭐</span>
+        </div>
+        <h2 class="reward-title" id="rewardTitle">ROUND COMPLETE!</h2>
+        <div class="reward-stats">
+          <div class="stat-row">
+            <span class="stat-label">Blobs Popped</span>
+            <span id="statPopped" class="stat-value">0</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Pairs Matched</span>
+            <span id="statMatches" class="stat-value">0</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Best Combo</span>
+            <span id="statCombo" class="stat-value">x0</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Time Bonus</span>
+            <span id="statTimeBonus" class="stat-value">+0</span>
+          </div>
+          <div class="stat-row total">
+            <span class="stat-label">Round Score</span>
+            <span id="statRoundScore" class="stat-value">0</span>
+          </div>
+        </div>
+        <div class="reward-xp">
+          <div class="xp-bar-container">
+            <div class="xp-label">LEVEL <span id="xpLevel">1</span></div>
+            <div class="xp-bar">
+              <div id="xpFill" class="xp-fill"></div>
+            </div>
+          </div>
+        </div>
+        <button class="btn-next" onclick="game.nextRound()">
+          <span>NEXT ROUND →</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== GAME OVER SCREEN ===== -->
+  <div id="gameOver" class="screen reward-screen hidden">
+    <div class="reward-scroll-wrapper">
+      <div class="reward-container gameover-container">
+        <h2 class="gameover-title">TIME'S UP!</h2>
+        <div class="gameover-score">
+          <div class="go-label">FINAL SCORE</div>
+          <div id="goScore" class="go-value">0</div>
+        </div>
+        <div class="gameover-best">
+          <span>🏆 Best: </span><span id="goBest">0</span>
+        </div>
+        <div id="newRecord" class="new-record hidden">🎉 NEW RECORD! 🎉</div>
+        <div class="gameover-stats">
+          <div class="go-stat">
+            <span class="go-stat-val" id="goRounds">0</span>
+            <span class="go-stat-label">Rounds</span>
+          </div>
+          <div class="go-stat">
+            <span class="go-stat-val" id="goPopped">0</span>
+            <span class="go-stat-label">Popped</span>
+          </div>
+          <div class="go-stat">
+            <span class="go-stat-val" id="goMaxCombo">0</span>
+            <span class="go-stat-label">Max Combo</span>
+          </div>
+        </div>
+        <button class="btn-play retry" onclick="game.startGame()">
+          <span class="btn-text">🔄 PLAY AGAIN</span>
+          <span class="btn-glow"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Floating score numbers container -->
+  <div id="floatingScores"></div>
+
+  <script src="game.js"></script>
+</body>
+</html>

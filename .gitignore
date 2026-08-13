@@ -1,0 +1,11 @@
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+recovered_*.js
+recovered_*.html
+recovered_*.css
+v1_*
+v3_*
+line24.json
+history.txt
